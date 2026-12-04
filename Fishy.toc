@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: Fishy
+## Notes: One-button fishing for WoW Forever (best pole, best lure, cast and reel with Soft-Target Interact).
+## Notes-esES: Pesca con un solo boton para WoW Forever (mejor cana, mejor cebo, lanzar y recoger con Soft-Target Interact).
+## Notes-esMX: Pesca con un solo boton para WoW Forever (mejor cana, mejor cebo, lanzar y recoger con Soft-Target Interact).
+## Author: Fishy
+## Version: 1.0.0
+## SavedVariables: FishyDB
+
+Data.lua
+Scanner.lua
+GearManager.lua
+AudioAndCVars.lua
+Engine.lua
+UI.lua

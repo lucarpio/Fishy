@@ -1,0 +1,10 @@
+<Bindings>
+    <Binding name="CLICK FishyActionButton:LeftButton" header="FISHY" category="ADDONS">
+        <!-- Pescar (Botón Único) -->
+    </Binding>
+    <Binding name="FISHY_SWAP_WEAPONS" category="ADDONS">
+        if Fishy and Fishy.ToggleCombatWeapons then
+            Fishy:ToggleCombatWeapons()
+        end
+    </Binding>
+</Bindings>
