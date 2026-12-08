@@ -157,9 +157,9 @@ function Engine:SyncClickRegistration()
     local useKeyDown = ns.API.GetCVar("ActionButtonUseKeyDown")
     local isDown = (useKeyDown == "1" or useKeyDown == true)
     if isDown then
-        self.actionButton:RegisterForClicks("LeftButtonDown", "RightButtonUp")
+        self.actionButton:RegisterForClicks("LeftButtonDown", "RightButtonUp", "MiddleButtonUp")
     else
-        self.actionButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        self.actionButton:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
     end
     self.pendingClickSync = false
 end
@@ -222,6 +222,7 @@ function Engine:UpdateState()
                 self.actionButton:SetAttribute("macrotext1", nil)
             end
             self.actionButton:SetAttribute("shift-type1", (ns.db and ns.db.shiftClickActions) and "none" or nil)
+            self.actionButton:SetAttribute("ctrl-type1", "none")
             self.pendingUpdate = false
         end
     end
@@ -271,6 +272,9 @@ function Engine:Init()
 
     btn:SetScript("PreClick", function(_, mouseButton)
         if mouseButton == "LeftButton" and not IsInCombat() then
+            if _G.IsControlKeyDown and _G.IsControlKeyDown() then
+                return
+            end
             if ns.db and ns.db.shiftClickActions and _G.IsShiftKeyDown and _G.IsShiftKeyDown() then
                 return
             end
@@ -285,7 +289,12 @@ function Engine:Init()
 
     btn:SetScript("PostClick", function(_, mouseButton)
         local shiftHeld = ns.db and ns.db.shiftClickActions and _G.IsShiftKeyDown and _G.IsShiftKeyDown()
-        if mouseButton == "LeftButton" and shiftHeld then
+        local ctrlHeld = _G.IsControlKeyDown and _G.IsControlKeyDown()
+        if mouseButton == "MiddleButton" or (mouseButton == "LeftButton" and ctrlHeld) then
+            if ns.GuideUI and ns.GuideUI.Toggle then
+                ns.GuideUI:Toggle()
+            end
+        elseif mouseButton == "LeftButton" and shiftHeld then
             if ns.UI and ns.UI.OpenOptions then
                 ns.UI:OpenOptions()
             end
@@ -319,6 +328,9 @@ function Engine:OnEvent(event, ...)
             if ns.UI and ns.UI.Init then
                 ns.UI:Init()
             end
+            if ns.GuideUI and ns.GuideUI.Init then
+                ns.GuideUI:Init()
+            end
         end
     elseif event == "PLAYER_LOGIN" then
         if not ns.db then
@@ -330,12 +342,22 @@ function Engine:OnEvent(event, ...)
         if ns.UI and ns.UI.Init and not ns.UI.initialized then
             ns.UI:Init()
         end
+        if ns.GuideUI and ns.GuideUI.Init and not ns.GuideUI.initialized then
+            ns.GuideUI:Init()
+        end
         ns.AudioAndCVars:RecoverDirtyCVarsOnLogin()
         ns.GearManager:SaveCombatWeapons(false)
         self:SyncClickRegistration()
         self:UpdateState()
     elseif event == "BAG_UPDATE_DELAYED" or event == "SKILL_LINES_CHANGED" or event == "UPDATE_BINDINGS" then
         self:UpdateState()
+        if event ~= "UPDATE_BINDINGS" and ns.GuideUI and ns.GuideUI.OnContextChanged then
+            ns.GuideUI:OnContextChanged()
+        end
+    elseif event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED" then
+        if ns.GuideUI and ns.GuideUI.OnContextChanged then
+            ns.GuideUI:OnContextChanged()
+        end
     elseif event == "PLAYER_EQUIPMENT_CHANGED" then
         local slot = ...
         local mhSlot = _G.INVSLOT_MAINHAND or 16
@@ -407,6 +429,8 @@ if _G.CreateFrame then
     eventFrame:RegisterEvent("UNIT_INVENTORY_CHANGED")
     eventFrame:RegisterEvent("SKILL_LINES_CHANGED")
     eventFrame:RegisterEvent("UPDATE_BINDINGS")
+    eventFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    eventFrame:RegisterEvent("ZONE_CHANGED")
     eventFrame:RegisterEvent("CVAR_UPDATE")
     eventFrame:RegisterEvent("UNIT_SPELLCAST_CHANNEL_START")
     eventFrame:RegisterEvent("UNIT_SPELLCAST_CHANNEL_STOP")

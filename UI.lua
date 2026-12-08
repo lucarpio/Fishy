@@ -17,15 +17,17 @@ local STATE_COLORS = {
 }
 
 local CHECKBOX_DEFS = {
-    { key = "autoEquipPole",     labelKey = "OPT_AUTO_EQUIP_POLE", tooltipKey = "OPT_AUTO_EQUIP_POLE_TT", y = -90 },
-    { key = "autoLure",          labelKey = "OPT_AUTO_LURE",       tooltipKey = "OPT_AUTO_LURE_TT",       y = -116 },
-    { key = "restoreOnCombat",   labelKey = "OPT_RESTORE_COMBAT",  tooltipKey = "OPT_RESTORE_COMBAT_TT",  y = -142 },
-    { key = "softTargetEnhance", labelKey = "OPT_SOFT_TARGET",     tooltipKey = "OPT_SOFT_TARGET_TT",     y = -168 },
-    { key = "audioBoost",        labelKey = "OPT_AUDIO_BOOST",     tooltipKey = "OPT_AUDIO_BOOST_TT",     y = -194 },
-    { key = "castSounds",        labelKey = "OPT_CAST_SOUNDS",     tooltipKey = "OPT_CAST_SOUNDS_TT",     y = -220 },
-    { key = "shiftClickActions", labelKey = "OPT_SHIFT_CLICK",     tooltipKey = "OPT_SHIFT_CLICK_TT",     y = -246 },
-    { key = "showButton",        labelKey = "OPT_SHOW_BUTTON",     tooltipKey = "OPT_SHOW_BUTTON_TT",     y = -272 },
-    { key = "lockButton",        labelKey = "OPT_LOCK_BUTTON",     tooltipKey = "OPT_LOCK_BUTTON_TT",     y = -298 },
+    { key = "autoEquipPole",     labelKey = "OPT_AUTO_EQUIP_POLE",   tooltipKey = "OPT_AUTO_EQUIP_POLE_TT",   y = -88 },
+    { key = "autoLure",          labelKey = "OPT_AUTO_LURE",         tooltipKey = "OPT_AUTO_LURE_TT",         y = -110 },
+    { key = "restoreOnCombat",   labelKey = "OPT_RESTORE_COMBAT",    tooltipKey = "OPT_RESTORE_COMBAT_TT",    y = -132 },
+    { key = "softTargetEnhance", labelKey = "OPT_SOFT_TARGET",       tooltipKey = "OPT_SOFT_TARGET_TT",       y = -154 },
+    { key = "audioBoost",        labelKey = "OPT_AUDIO_BOOST",       tooltipKey = "OPT_AUDIO_BOOST_TT",       y = -176 },
+    { key = "castSounds",        labelKey = "OPT_CAST_SOUNDS",       tooltipKey = "OPT_CAST_SOUNDS_TT",       y = -198 },
+    { key = "shiftClickActions", labelKey = "OPT_SHIFT_CLICK",       tooltipKey = "OPT_SHIFT_CLICK_TT",       y = -220 },
+    { key = "showButton",        labelKey = "OPT_SHOW_BUTTON",       tooltipKey = "OPT_SHOW_BUTTON_TT",       y = -242 },
+    { key = "lockButton",        labelKey = "OPT_LOCK_BUTTON",       tooltipKey = "OPT_LOCK_BUTTON_TT",       y = -264 },
+    { key = "showZoneTooltip",   labelKey = "OPT_SHOW_ZONE_TOOLTIP", tooltipKey = "OPT_SHOW_ZONE_TOOLTIP_TT", y = -286 },
+    { key = "showWorldMapPanel", labelKey = "OPT_SHOW_WORLD_MAP",    tooltipKey = "OPT_SHOW_WORLD_MAP_TT",    y = -308 },
 }
 
 local function FormatShortTime(seconds)
@@ -216,6 +218,31 @@ function UI:ShowButtonTooltip(btn)
         _G.GameTooltip:AddDoubleLine(ns.L("TT_COOKING"), ns.L("TT_NOT_LEARNED"), 0.8, 0.8, 0.8, 0.6, 0.6, 0.6)
     end
 
+    if ns.db and ns.db.showZoneTooltip and ns.GuideLogic then
+        local snap = ns.GuideLogic:GetPlayerSnapshot()
+        local currentZone = ns.GuideLogic:FindCurrentZone(snap.mapID, snap.zoneName, snap.subZoneName)
+        if currentZone then
+            local eval = ns.GuideLogic:EvaluateZone(currentZone, snap)
+            local zoneTitle = ns.GuideLogic:GetZoneDisplayName(currentZone)
+            _G.GameTooltip:AddLine(" ")
+            _G.GameTooltip:AddDoubleLine(ns.L("TT_ZONE"), zoneTitle, 0.8, 0.8, 0.8, 0.3, 0.9, 1.0)
+            _G.GameTooltip:AddDoubleLine(ns.L("TT_ZONE_STATUS"), eval.statusText, 0.8, 0.8, 0.8, eval.color[1], eval.color[2], eval.color[3])
+
+            local topFish = ns.GuideLogic:GetTopFishForZone(currentZone, snap, 4)
+            if #topFish > 0 then
+                local parts = {}
+                for _, entry in ipairs(topFish) do
+                    local label = ns.GuideLogic:GetFishDisplayName(entry.fish)
+                    if entry.usefulForCooking then
+                        label = label .. " " .. ns.L("TT_ZONE_COOK_TAG")
+                    end
+                    table.insert(parts, label)
+                end
+                _G.GameTooltip:AddDoubleLine(ns.L("TT_ZONE_FISH"), table.concat(parts, ", "), 0.8, 0.8, 0.8, 1.0, 0.92, 0.65)
+            end
+        end
+    end
+
     _G.GameTooltip:AddLine(" ")
     _G.GameTooltip:AddLine(ns.L("TT_LEFT_CLICK"), 0.7, 0.9, 1.0)
     _G.GameTooltip:AddLine(ns.L("TT_RIGHT_CLICK"), 0.7, 0.9, 1.0)
@@ -223,6 +250,7 @@ function UI:ShowButtonTooltip(btn)
         _G.GameTooltip:AddLine(ns.L("TT_SHIFT_LEFT_CLICK"), 0.7, 0.9, 1.0)
         _G.GameTooltip:AddLine(ns.L("TT_SHIFT_RIGHT_CLICK"), 0.7, 0.9, 1.0)
     end
+    _G.GameTooltip:AddLine(ns.L("TT_CTRL_MIDDLE_CLICK"), 0.7, 0.9, 1.0)
     _G.GameTooltip:AddLine(ns.L("TT_DRAG_HINT"), 0.6, 0.6, 0.6)
     _G.GameTooltip:Show()
 end
@@ -389,6 +417,9 @@ function UI:RefreshLocalization()
         if c.swapBtn then
             c.swapBtn:SetText(ns.L("OPT_SWAP_BTN"))
         end
+        if c.guideBtn then
+            c.guideBtn:SetText(ns.L("OPT_OPEN_GUIDE_BTN"))
+        end
     end
 
     self:Refresh()
@@ -435,6 +466,8 @@ function UI:InitOptionsPanel()
                 ns.db[def.key] = selfBtn:GetChecked() and true or false
                 if def.key == "showButton" then
                     UI:ApplyVisibility()
+                elseif def.key == "showWorldMapPanel" and ns.GuideUI and ns.GuideUI.UpdateWorldMapPanel then
+                    ns.GuideUI:UpdateWorldMapPanel()
                 end
                 ns.Engine:UpdateState()
             end
@@ -508,14 +541,14 @@ function UI:InitOptionsPanel()
         return label, cycleBtn, editBox, testBtn
     end
 
-    local castSoundLabel, castSoundBtn, castSoundEdit, castSoundTest = CreateSoundRow(-334, "castSound", "CastSound")
-    local reelSoundLabel, reelSoundBtn, reelSoundEdit, reelSoundTest = CreateSoundRow(-366, "reelSound", "ReelSound")
+    local castSoundLabel, castSoundBtn, castSoundEdit, castSoundTest = CreateSoundRow(-342, "castSound", "CastSound")
+    local reelSoundLabel, reelSoundBtn, reelSoundEdit, reelSoundTest = CreateSoundRow(-374, "reelSound", "ReelSound")
 
     local soundHint = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    soundHint:SetPoint("TOPLEFT", 16, -394)
+    soundHint:SetPoint("TOPLEFT", 16, -402)
 
     local slider = _G.CreateFrame("Slider", "FishyOpt_lureThreshold", panel, "OptionsSliderTemplate")
-    slider:SetPoint("TOPLEFT", 20, -432)
+    slider:SetPoint("TOPLEFT", 20, -440)
     slider:SetWidth(260)
     slider:SetMinMaxValues(5, 120)
     slider:SetValueStep(5)
@@ -540,11 +573,20 @@ function UI:InitOptionsPanel()
     end)
 
     local swapBtn = _G.CreateFrame("Button", "FishyOpt_SwapBtn", panel, "UIPanelButtonTemplate")
-    swapBtn:SetSize(200, 26)
-    swapBtn:SetPoint("TOPLEFT", 16, -480)
+    swapBtn:SetSize(190, 26)
+    swapBtn:SetPoint("TOPLEFT", 16, -486)
     swapBtn:SetScript("OnClick", function()
         ns.GearManager:ToggleCombatWeapons()
         ns.Engine:UpdateState()
+    end)
+
+    local guideBtn = _G.CreateFrame("Button", "FishyOpt_GuideBtn", panel, "UIPanelButtonTemplate")
+    guideBtn:SetSize(190, 26)
+    guideBtn:SetPoint("LEFT", swapBtn, "RIGHT", 12, 0)
+    guideBtn:SetScript("OnClick", function()
+        if ns.GuideUI and ns.GuideUI.Show then
+            ns.GuideUI:Show()
+        end
     end)
 
     self.optControls = {
@@ -566,6 +608,7 @@ function UI:InitOptionsPanel()
         slider = slider,
         sliderText = sText,
         swapBtn = swapBtn,
+        guideBtn = guideBtn,
     }
 
     local function SyncControls()
@@ -641,6 +684,10 @@ function UI:HandleSlashCommand(msg)
 
     if cmd == "" or cmd == "help" then
         ns.Print(ns.L("HELP_HEADER"))
+        ns.Print(ns.L("HELP_GUIDE"))
+        ns.Print(ns.L("HELP_MAP"))
+        ns.Print(ns.L("HELP_ZONETOOLTIP"))
+        ns.Print(ns.L("HELP_ZONEINFO"))
         ns.Print(ns.L("HELP_STATUS"))
         ns.Print(ns.L("HELP_SWAP"))
         ns.Print(ns.L("HELP_SAVE"))
@@ -657,6 +704,36 @@ function UI:HandleSlashCommand(msg)
         ns.Print(ns.L("HELP_THRESHOLD"))
         ns.Print(ns.L("HELP_LANG"))
         ns.Print(ns.L("HELP_OPTIONS"))
+    elseif cmd == "guide" or cmd == "zones" or cmd == "fish" or cmd == "guia" then
+        if ns.GuideUI then
+            local q = arg ~= "" and arg or nil
+            if q or cmd == "fish" then
+                ns.GuideUI:Show({
+                    tab = (cmd == "fish") and "fish" or "zones",
+                    search = q,
+                })
+            else
+                ns.GuideUI:Toggle()
+            end
+        end
+    elseif cmd == "map" then
+        ToggleSetting("showWorldMapPanel", "TOGGLE_WORLD_MAP")
+        if ns.GuideUI and ns.GuideUI.UpdateWorldMapPanel then
+            ns.GuideUI:UpdateWorldMapPanel()
+        end
+    elseif cmd == "zonetooltip" then
+        ToggleSetting("showZoneTooltip", "TOGGLE_ZONE_TOOLTIP")
+    elseif cmd == "zoneinfo" then
+        if ns.GuideLogic then
+            local snap = ns.GuideLogic:GetPlayerSnapshot()
+            local matched = ns.GuideLogic:FindCurrentZone(snap.mapID, snap.zoneName, snap.subZoneName)
+            local matchedStr = matched and (matched.key .. " (" .. ns.GuideLogic:GetZoneDisplayName(matched) .. ")") or ns.L("STATUS_NONE")
+            ns.Print(ns.L("MSG_ZONEINFO",
+                tostring(snap.mapID or "nil"),
+                (snap.zoneName and snap.zoneName ~= "") and snap.zoneName or "-",
+                (snap.subZoneName and snap.subZoneName ~= "") and snap.subZoneName or "-",
+                matchedStr))
+        end
     elseif cmd == "status" then
         self:PrintStatus()
     elseif cmd == "swap" then

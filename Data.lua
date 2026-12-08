@@ -25,6 +25,8 @@ ns.DEFAULTS = {
     softTargetEnhance = true,
     showButton = true,
     lockButton = false,
+    showZoneTooltip = true,
+    showWorldMapPanel = true,
     lureThreshold = 15,
     buttonPos = {
         point = "CENTER",
@@ -32,6 +34,13 @@ ns.DEFAULTS = {
         x = 0,
         y = -180,
     },
+    guidePos = {
+        point = "CENTER",
+        relativePoint = "CENTER",
+        x = 0,
+        y = 40,
+    },
+    guideLastTab = "recommended",
     savedWeapons = nil,
     savedWeaponsByChar = {},
     savedCVars = nil,
@@ -75,7 +84,73 @@ ns.LOCALES = {
         TT_RIGHT_CLICK = "Right-Click: Restore combat weapons",
         TT_SHIFT_LEFT_CLICK = "Shift+Left-Click: Open options",
         TT_SHIFT_RIGHT_CLICK = "Shift+Right-Click: Save current weapons",
+        TT_CTRL_MIDDLE_CLICK = "Ctrl+Left / Middle-Click: Open Fishing Guide",
         TT_DRAG_HINT = "Drag (or Alt+Drag if locked): Move button",
+        TT_ZONE = "Zone:",
+        TT_ZONE_STATUS = "Fishing here:",
+        TT_ZONE_FISH = "Key catches:",
+        TT_ZONE_COOK_TAG = "[Cook]",
+
+        STATUS_NO_GETAWAY = "0% getaways",
+        STATUS_LURE_REACHES = "0%% getaways with lure (+%d)",
+        STATUS_SOME_GETAWAYS = "Some getaways (0%% at %d)",
+        STATUS_SKILL_TOO_LOW = "Skill too low (min %d)",
+
+        GUIDE_TITLE = "Fishy - WoW Forever Fishing Guide",
+        GUIDE_TAB_RECOMMENDED = "For My Skill",
+        GUIDE_TAB_ZONES = "Zones",
+        GUIDE_TAB_FISH = "Fish",
+        GUIDE_TAB_PROGRESSION = "Progression",
+        GUIDE_SEARCH_PLACEHOLDER = "Search zone or fish (EN/ES)...",
+        GUIDE_CURRENT_ZONE_BTN = "Current Zone",
+        GUIDE_FILTER_ALL = "All",
+        GUIDE_FILTER_KALIMDOR = "Kalimdor",
+        GUIDE_FILTER_EK = "Eastern Kingdoms",
+        GUIDE_FILTER_FOREVER = "WoW Forever",
+        GUIDE_FILTER_DUNGEON = "Dungeons",
+        GUIDE_FILTER_MY_FACTION = "My Faction",
+        GUIDE_CAT_ALL = "All",
+        GUIDE_CAT_COOKING = "Cooking",
+        GUIDE_CAT_ALCHEMY = "Alchemy",
+        GUIDE_CAT_QUEST = "Quest",
+        GUIDE_CAT_FOREVER = "WoW Forever",
+        GUIDE_CAT_SEASONAL = "Time / Season",
+        GUIDE_SECTION_OPEN_WATER = "Open Water Catches",
+        GUIDE_SECTION_POOLS = "Schools / Pools",
+        GUIDE_SECTION_SPOTS = "Fishing Spots & Waypoints",
+        GUIDE_SECTION_COOKING = "Cooking Synergy",
+        GUIDE_SECTION_NOTES = "WoW Forever Notes",
+        GUIDE_SECTION_CAUGHT_IN = "Where to Catch",
+        GUIDE_SECTION_MILESTONES = "Rank Milestones & Quests",
+        GUIDE_SECTION_TRAINERS = "Fishing Trainers",
+        GUIDE_SECTION_CAMPS = "WoW Forever Camp Structures",
+        GUIDE_SKILL_SUMMARY = "Fishing: %d (+%d) | Projected: %d | Cooking: %s",
+        GUIDE_REQ_SKILL = "Min %d | 0%% getaways: %d",
+        GUIDE_WAYPOINT_SET = "Waypoint set: %s (%.1f, %.1f)",
+        GUIDE_WAYPOINT_CHAT = "Coordinates for %s: %s (%.1f, %.1f)",
+        GUIDE_SHIFT_CLICK_HINT = "Shift+Click a fish to link it in chat",
+        GUIDE_CLICK_WAYPOINT_HINT = "Click a spot to set a waypoint",
+        GUIDE_NO_RESULTS = "No matching zones or fish found.",
+        GUIDE_FOREVER_BADGE = "Forever",
+        GUIDE_COOK_SYNERGY_BADGE = "Cooking+",
+        GUIDE_POOL_TAG = "Pool",
+        GUIDE_OPEN_TAG = "Open Water",
+
+        MAP_PANEL_TITLE = "Fishy - Zone Info",
+        MAP_OPEN_GUIDE = "Open in Guide",
+        MAP_TOOLTIP_CLICK_HINT = "Click: Open in Fishing Guide",
+
+        OPT_SHOW_BUTTON = "Show floating button",
+        OPT_SHOW_BUTTON_TT = "Shows or hides the floating button (your keybind always keeps working).",
+        OPT_LOCK_BUTTON = "Lock floating button position",
+        OPT_LOCK_BUTTON_TT = "Prevents accidental dragging (hold Alt to drag while locked).",
+        OPT_SHOW_ZONE_TOOLTIP = "Show current zone fish in button tooltip",
+        OPT_SHOW_ZONE_TOOLTIP_TT = "Displays your current zone's fishing skill requirement and top catches in the floating button tooltip.",
+        OPT_SHOW_WORLD_MAP = "Show Fishy panel on World Map",
+        OPT_SHOW_WORLD_MAP_TT = "Displays a compact Fishy badge on the World Map with hover catches and one-click Guide access.",
+        OPT_THRESHOLD_LABEL = "Reapply lure when remaining time is under: %ds",
+        OPT_SWAP_BTN = "Toggle Pole / Weapons",
+        OPT_OPEN_GUIDE_BTN = "Open Fishing Guide",
 
         OPT_TITLE = "Fishy - One-Button Fishing",
         OPT_SUBTITLE = "Assign your single keybind in Options > Keybindings > AddOns > Fishy.",
@@ -131,9 +206,15 @@ ns.LOCALES = {
         TOGGLE_CAST_SOUNDS = "Cast & reel-in sounds",
         TOGGLE_SHIFT_CLICK = "Shift+Click shortcuts",
         TOGGLE_SOFT_TARGET = "Soft-Target Interact",
+        TOGGLE_ZONE_TOOLTIP = "Zone info in tooltip",
+        TOGGLE_WORLD_MAP = "World Map panel",
 
         HELP_HEADER = "Available commands:",
         HELP_STATUS = "/fishy status - Show pole, lure, keybind, and options status",
+        HELP_GUIDE = "/fishy guide [query] - Open or search the Fishing Guide (alias: /fishy zones)",
+        HELP_MAP = "/fishy map - Toggle the World Map fishing panel",
+        HELP_ZONETOOLTIP = "/fishy zonetooltip - Toggle zone fish summary in button tooltip",
+        HELP_ZONEINFO = "/fishy zoneinfo - Print current uiMapID, zone, and subzone diagnostics",
         HELP_SWAP = "/fishy swap - Toggle between best pole and saved combat weapons",
         HELP_SAVE = "/fishy save - Save your currently equipped combat weapons",
         HELP_UI = "/fishy ui - Show or hide the floating button",
@@ -149,6 +230,8 @@ ns.LOCALES = {
         HELP_THRESHOLD = "/fishy threshold <sec> - Seconds left before reapplying lure (default 15)",
         HELP_LANG = "/fishy lang [en|es] - Switch language between English and Spanish",
         HELP_OPTIONS = "/fishy options - Open the options panel",
+
+        MSG_ZONEINFO = "Zone info -> uiMapID: %s | Zone: %s | SubZone: %s | Matched: %s",
 
         MSG_THRESHOLD_SET = "Lure renewal threshold set to %d seconds.",
         MSG_THRESHOLD_USAGE = "Usage: /fishy threshold <seconds> (0 to 600)",
@@ -198,7 +281,61 @@ ns.LOCALES = {
         TT_RIGHT_CLICK = "Clic Derecho: Restaurar armas de combate",
         TT_SHIFT_LEFT_CLICK = "Shift+Clic Izquierdo: Abrir opciones",
         TT_SHIFT_RIGHT_CLICK = "Shift+Clic Derecho: Guardar armas actuales",
+        TT_CTRL_MIDDLE_CLICK = "Ctrl+Clic Izq. / Clic Central: Abrir Guía de Pesca",
         TT_DRAG_HINT = "Arrastrar (o Alt+Arrastrar si bloqueado): Mover botón",
+        TT_ZONE = "Zona:",
+        TT_ZONE_STATUS = "Pesca aquí:",
+        TT_ZONE_FISH = "Peces clave:",
+        TT_ZONE_COOK_TAG = "[Cocina]",
+
+        STATUS_NO_GETAWAY = "0% escapes",
+        STATUS_LURE_REACHES = "0%% escapes con cebo (+%d)",
+        STATUS_SOME_GETAWAYS = "Algunos escapes (0%% en %d)",
+        STATUS_SKILL_TOO_LOW = "Nivel insuficiente (mín %d)",
+
+        GUIDE_TITLE = "Fishy - Guía de Pesca WoW Forever",
+        GUIDE_TAB_RECOMMENDED = "Para mi nivel",
+        GUIDE_TAB_ZONES = "Zonas",
+        GUIDE_TAB_FISH = "Peces",
+        GUIDE_TAB_PROGRESSION = "Progresión",
+        GUIDE_SEARCH_PLACEHOLDER = "Buscar zona o pez (ES/EN)...",
+        GUIDE_CURRENT_ZONE_BTN = "Zona actual",
+        GUIDE_FILTER_ALL = "Todas",
+        GUIDE_FILTER_KALIMDOR = "Kalimdor",
+        GUIDE_FILTER_EK = "Reinos del Este",
+        GUIDE_FILTER_FOREVER = "WoW Forever",
+        GUIDE_FILTER_DUNGEON = "Mazmorras",
+        GUIDE_FILTER_MY_FACTION = "Mi facción",
+        GUIDE_CAT_ALL = "Todos",
+        GUIDE_CAT_COOKING = "Cocina",
+        GUIDE_CAT_ALCHEMY = "Alquimia",
+        GUIDE_CAT_QUEST = "Misión",
+        GUIDE_CAT_FOREVER = "WoW Forever",
+        GUIDE_CAT_SEASONAL = "Horario / Estación",
+        GUIDE_SECTION_OPEN_WATER = "Agua abierta",
+        GUIDE_SECTION_POOLS = "Bancos de peces (Pools)",
+        GUIDE_SECTION_SPOTS = "Puntos de pesca y Waypoints",
+        GUIDE_SECTION_COOKING = "Sinergia con Cocina",
+        GUIDE_SECTION_NOTES = "Notas de WoW Forever",
+        GUIDE_SECTION_CAUGHT_IN = "Dónde se pesca",
+        GUIDE_SECTION_MILESTONES = "Rangos y Misiones clave",
+        GUIDE_SECTION_TRAINERS = "Instructores de Pesca",
+        GUIDE_SECTION_CAMPS = "Campamentos de WoW Forever",
+        GUIDE_SKILL_SUMMARY = "Pesca: %d (+%d) | Proyectada: %d | Cocina: %s",
+        GUIDE_REQ_SKILL = "Mín %d | 0%% escapes: %d",
+        GUIDE_WAYPOINT_SET = "Waypoint creado: %s (%.1f, %.1f)",
+        GUIDE_WAYPOINT_CHAT = "Coordenadas para %s: %s (%.1f, %.1f)",
+        GUIDE_SHIFT_CLICK_HINT = "Shift+Clic en un pez para enlazarlo en el chat",
+        GUIDE_CLICK_WAYPOINT_HINT = "Clic en un punto para crear waypoint",
+        GUIDE_NO_RESULTS = "No se encontraron zonas o peces que coincidan.",
+        GUIDE_FOREVER_BADGE = "Forever",
+        GUIDE_COOK_SYNERGY_BADGE = "Cocina+",
+        GUIDE_POOL_TAG = "Banco",
+        GUIDE_OPEN_TAG = "Agua abierta",
+
+        MAP_PANEL_TITLE = "Fishy - Pesca en zona",
+        MAP_OPEN_GUIDE = "Abrir en Guía",
+        MAP_TOOLTIP_CLICK_HINT = "Clic: Abrir en la Guía de Pesca",
 
         OPT_TITLE = "Fishy - Pesca con Un Solo Botón",
         OPT_SUBTITLE = "Asigna tu tecla única en Opciones > Atajos de Teclado > AddOns > Fishy.",
@@ -227,8 +364,13 @@ ns.LOCALES = {
         OPT_SHOW_BUTTON_TT = "Muestra u oculta el botón visual flotante (el atajo de teclado sigue funcionando siempre).",
         OPT_LOCK_BUTTON = "Bloquear posición del botón flotante",
         OPT_LOCK_BUTTON_TT = "Evita mover el botón accidentalmente (mantén Alt para arrastrarlo bloqueado).",
+        OPT_SHOW_ZONE_TOOLTIP = "Mostrar peces de la zona en el tooltip del botón",
+        OPT_SHOW_ZONE_TOOLTIP_TT = "Muestra el requisito de Pesca y los peces principales de tu zona actual en el tooltip del botón flotante.",
+        OPT_SHOW_WORLD_MAP = "Mostrar panel de Fishy en el Mapa Mundial",
+        OPT_SHOW_WORLD_MAP_TT = "Muestra una insignia compacta de Fishy en el Mapa Mundial con los peces al pasar el ratón y acceso en un clic a la Guía.",
         OPT_THRESHOLD_LABEL = "Renovar cebo cuando queden menos de: %ds",
         OPT_SWAP_BTN = "Alternar Caña / Armas",
+        OPT_OPEN_GUIDE_BTN = "Abrir Guía de Pesca",
 
         STATUS_HEADER = "--- Estado de Fishy ---",
         STATUS_SKILL = "Habilidad de Pesca: %s",
@@ -254,9 +396,15 @@ ns.LOCALES = {
         TOGGLE_CAST_SOUNDS = "Sonidos de lanzar y recoger",
         TOGGLE_SHIFT_CLICK = "Atajos Shift+Clic",
         TOGGLE_SOFT_TARGET = "Soft-Target Interact",
+        TOGGLE_ZONE_TOOLTIP = "Resumen de zona en tooltip",
+        TOGGLE_WORLD_MAP = "Panel en Mapa Mundial",
 
         HELP_HEADER = "Comandos disponibles:",
         HELP_STATUS = "/fishy status - Muestra estado de caña, cebo, atajo y opciones",
+        HELP_GUIDE = "/fishy guide [búsqueda] - Abre o busca en la Guía de Pesca (alias: /fishy zones)",
+        HELP_MAP = "/fishy map - Activa/desactiva el panel de pesca en el Mapa Mundial",
+        HELP_ZONETOOLTIP = "/fishy zonetooltip - Activa/desactiva el resumen de zona en el tooltip",
+        HELP_ZONEINFO = "/fishy zoneinfo - Muestra diagnóstico de uiMapID, zona y subzona actual",
         HELP_SWAP = "/fishy swap - Alterna entre tu mejor caña y tus armas de combate",
         HELP_SAVE = "/fishy save - Guarda las armas de combate equipadas actualmente",
         HELP_UI = "/fishy ui - Muestra u oculta el botón flotante",
@@ -272,6 +420,8 @@ ns.LOCALES = {
         HELP_THRESHOLD = "/fishy threshold <seg> - Segundos restantes para renovar cebo (defecto 15)",
         HELP_LANG = "/fishy lang [en|es] - Cambia el idioma entre inglés y español",
         HELP_OPTIONS = "/fishy options - Abre el panel de opciones",
+
+        MSG_ZONEINFO = "Info zona -> uiMapID: %s | Zona: %s | SubZona: %s | Coincidencia: %s",
 
         MSG_THRESHOLD_SET = "Umbral de renovación de cebo ajustado a %d segundos.",
         MSG_THRESHOLD_USAGE = "Uso: /fishy threshold <segundos> (0 a 600)",
@@ -334,6 +484,9 @@ function ns.SetLocale(lang)
     end
     if ns.UI and ns.UI.initialized and ns.UI.RefreshLocalization then
         ns.UI:RefreshLocalization()
+    end
+    if ns.GuideUI and ns.GuideUI.initialized and ns.GuideUI.RefreshLocalization then
+        ns.GuideUI:RefreshLocalization()
     end
     return normalized
 end
@@ -498,6 +651,55 @@ function API.GetItemIconByID(item)
         return _G.GetItemIcon(item)
     end
     return nil
+end
+
+function API.GetItemLink(item)
+    if not item then
+        return nil
+    end
+    local _, link = API.GetItemInfo(item)
+    return link
+end
+
+function API.GetBestMapForUnit(unit)
+    if _G.C_Map and _G.C_Map.GetBestMapForUnit then
+        return _G.C_Map.GetBestMapForUnit(unit or "player")
+    end
+    return nil
+end
+
+function API.GetMapInfo(uiMapID)
+    if uiMapID and _G.C_Map and _G.C_Map.GetMapInfo then
+        return _G.C_Map.GetMapInfo(uiMapID)
+    end
+    return nil
+end
+
+function API.GetRealZoneText()
+    if _G.GetRealZoneText then
+        return _G.GetRealZoneText() or ""
+    end
+    if _G.GetZoneText then
+        return _G.GetZoneText() or ""
+    end
+    return ""
+end
+
+function API.GetSubZoneText()
+    if _G.GetSubZoneText then
+        return _G.GetSubZoneText() or ""
+    end
+    return ""
+end
+
+function API.GetPlayerFaction()
+    if _G.UnitFactionGroup then
+        local faction = _G.UnitFactionGroup("player")
+        if faction and faction ~= "" then
+            return faction
+        end
+    end
+    return "Neutral"
 end
 
 function API.EquipItemByName(item, slot)

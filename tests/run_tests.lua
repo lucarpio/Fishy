@@ -18,12 +18,30 @@ end
 local mockState = {
     inCombat = false,
     shiftDown = false,
+    ctrlDown = false,
     fishingSkill = 120,
     fishingMax = 225,
     fishingMod = 0,
     cookingSkill = 40,
     cookingMax = 75,
     cookingMod = 0,
+    faction = "Alliance",
+    mapID = 1429,
+    zoneName = "Elwynn Forest",
+    subZoneName = "",
+    mapInfo = {
+        [1429] = { name = "Elwynn Forest" },
+        [1434] = { name = "Stranglethorn Vale" },
+        [1444] = { name = "Feralas" },
+        [1445] = { name = "Dustwallow Marsh" },
+        [1453] = { name = "Stormwind City" },
+    },
+    worldMapID = 1429,
+    worldMapShown = false,
+    tomtomWaypoints = {},
+    userWaypoint = nil,
+    superTracked = false,
+    chatLinks = {},
     equipped = {},
     bags = { [0] = {}, [1] = {}, [2] = {}, [3] = {}, [4] = {} },
     itemInfo = {},
@@ -60,12 +78,24 @@ local mockState = {
 local function ResetMocks()
     mockState.inCombat = false
     mockState.shiftDown = false
+    mockState.ctrlDown = false
     mockState.fishingSkill = 120
     mockState.fishingMax = 225
     mockState.fishingMod = 0
     mockState.cookingSkill = 40
     mockState.cookingMax = 75
     mockState.cookingMod = 0
+    mockState.faction = "Alliance"
+    mockState.mapID = 1429
+    mockState.zoneName = "Elwynn Forest"
+    mockState.subZoneName = ""
+    mockState.worldMapID = 1429
+    mockState.worldMapShown = false
+    mockState.tomtomWaypoints = {}
+    mockState.userWaypoint = nil
+    mockState.superTracked = false
+    mockState.chatLinks = {}
+    _G.TomTom = nil
     mockState.equipped = {}
     mockState.bags = { [0] = {}, [1] = {}, [2] = {}, [3] = {}, [4] = {} }
     mockState.itemInfo = {}
@@ -110,23 +140,49 @@ local function MakeMockFrame(frameType, name, parent, template)
         _events = {},
         _alpha = 1,
         _mouse = true,
+        _shown = true,
+        _width = 100,
+        _height = 24,
+        _scroll = 0,
         _clicks = {},
+        _hooks = {},
         _point = { "CENTER", parent, "CENTER", 0, -180 },
     }
-    function f:SetSize() end
-    function f:SetWidth() end
+    function f:SetSize(w, h)
+        self._width = w or self._width
+        self._height = h or self._height
+    end
+    function f:SetWidth(w) self._width = w or self._width end
+    function f:GetWidth() return self._width end
+    function f:SetHeight(h) self._height = h end
+    function f:GetHeight() return self._height end
+    function f:SetFrameStrata() end
     function f:SetClampedToScreen() end
     function f:SetMovable() end
+    function f:StartMoving() end
+    function f:StopMovingOrSizing() end
     function f:RegisterForDrag() end
     function f:ClearAllPoints() end
     function f:SetPoint(...) self._point = { ... } end
     function f:GetPoint() return self._point[1], self._point[2], self._point[3], self._point[4], self._point[5] end
     function f:SetAlpha(a) self._alpha = a end
     function f:EnableMouse(e) self._mouse = e end
+    function f:Show() self._shown = true end
+    function f:Hide() self._shown = false end
+    function f:IsShown() return self._shown end
+    function f:Enable() self._enabled = true end
+    function f:Disable() self._enabled = false end
+    function f:SetScrollChild(child) self._scrollChild = child end
+    function f:SetVerticalScroll(v) self._scroll = v end
+    function f:GetVerticalScroll() return self._scroll end
     function f:SetAttribute(k, v) self._attrs[k] = v end
     function f:GetAttribute(k) return self._attrs[k] end
     function f:SetScript(k, fn) self._scripts[k] = fn end
     function f:GetScript(k) return self._scripts[k] end
+    function f:HookScript(k, fn)
+        self._hooks[k] = self._hooks[k] or {}
+        table.insert(self._hooks[k], fn)
+    end
     function f:RegisterEvent(e) self._events[e] = true end
     function f:RegisterForClicks(...) self._clicks = { ... } end
     function f:SetMinMaxValues() end
@@ -139,11 +195,12 @@ local function MakeMockFrame(frameType, name, parent, template)
     function f:GetText() return self._text or "" end
     function f:SetAutoFocus() end
     function f:ClearFocus() end
-    function f:SetEnabled() end
+    function f:SetEnabled(e) self._enabled = e end
     function f:GetName() return self._name or "MockFrame" end
     function f:CreateTexture()
         local tex = { _visible = true, _desaturated = false, _alpha = 1.0 }
         function tex:SetPoint() end
+        function tex:ClearAllPoints() end
         function tex:SetAllPoints() end
         function tex:SetSize() end
         function tex:SetColorTexture(r, g, b, a) self._color = { r, g, b, a } end
@@ -156,11 +213,21 @@ local function MakeMockFrame(frameType, name, parent, template)
         return tex
     end
     function f:CreateFontString()
-        local fs = {}
+        local fs = { _visible = true, _text = "" }
         function fs:SetPoint() end
+        function fs:ClearAllPoints() end
+        function fs:SetWidth() end
         function fs:SetJustifyH() end
+        function fs:SetWordWrap() end
         function fs:SetText(t) self._text = t end
-        function fs:SetTextColor() end
+        function fs:GetText() return self._text end
+        function fs:GetStringWidth()
+            local plain = (self._text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            return string.len(plain) * 6
+        end
+        function fs:SetTextColor(r, g, b, a) self._color = { r, g, b, a } end
+        function fs:Show() self._visible = true end
+        function fs:Hide() self._visible = false end
         return fs
     end
     if name then
@@ -178,6 +245,7 @@ _G.Enum = {
     ItemClass = { Weapon = 2 },
     ItemWeaponSubclass = { Fishingpole = 20 },
 }
+_G.UISpecialFrames = {}
 _G.UIParent = MakeMockFrame("Frame", "UIParent")
 _G.DEFAULT_CHAT_FRAME = {
     AddMessage = function(_, msg)
@@ -187,6 +255,37 @@ _G.DEFAULT_CHAT_FRAME = {
 _G.CreateFrame = MakeMockFrame
 _G.InCombatLockdown = function() return mockState.inCombat end
 _G.IsShiftKeyDown = function() return mockState.shiftDown end
+_G.IsControlKeyDown = function() return mockState.ctrlDown end
+_G.UnitFactionGroup = function() return mockState.faction, mockState.faction end
+_G.GetRealZoneText = function() return mockState.zoneName end
+_G.GetSubZoneText = function() return mockState.subZoneName end
+_G.ChatEdit_InsertLink = function(link) table.insert(mockState.chatLinks, link) end
+_G.hooksecurefunc = function(tbl, method, fn)
+    local orig = tbl[method]
+    tbl[method] = function(...)
+        if orig then orig(...) end
+        fn(...)
+    end
+end
+_G.C_Map = {
+    GetBestMapForUnit = function() return mockState.mapID end,
+    GetMapInfo = function(id) return mockState.mapInfo[id] end,
+    CanSetUserWaypointOnMap = function(id) return id ~= nil end,
+    SetUserWaypoint = function(pt) mockState.userWaypoint = pt end,
+}
+_G.UiMapPoint = {
+    CreateFromCoordinates = function(mapID, x, y)
+        return { uiMapID = mapID, position = { x = x, y = y } }
+    end,
+}
+_G.C_SuperTrack = {
+    SetSuperTrackedUserWaypoint = function(val) mockState.superTracked = val end,
+}
+local wmf = MakeMockFrame("Frame", "WorldMapFrame")
+wmf._shown = false
+function wmf:GetMapID() return mockState.worldMapID end
+function wmf:IsShown() return mockState.worldMapShown end
+function wmf:OnMapChanged() end
 _G.UnitName = function() return "Angler" end
 _G.GetRealmName = function() return "Forever" end
 _G.GetProfessions = function()
@@ -373,7 +472,7 @@ end
 
 -- Load addon files in exact .toc order
 local ns = {}
-local files = { "Data.lua", "Scanner.lua", "GearManager.lua", "AudioAndCVars.lua", "Engine.lua", "UI.lua" }
+local files = { "Data.lua", "FishingData.lua", "Scanner.lua", "GearManager.lua", "AudioAndCVars.lua", "GuideLogic.lua", "Engine.lua", "UI.lua", "GuideUI.lua" }
 local baseDir = ""
 if arg and arg[0] then
     baseDir = arg[0]:match("^(.*[/\\])tests[/\\]run_tests%.lua$") or ""
@@ -442,6 +541,8 @@ AssertEq(savedAfterPreClick.mainHandID, 19019, "saved MH weapon")
 AssertEq(savedAfterPreClick.offHandID, 19349, "saved OH weapon")
 
 mockState.equipped[16] = mockState.bags[0][3]
+mockState.tooltips.inv[16] = mockState.tooltips.bags["0:3"]
+mockState.tooltips.bags["0:3"] = nil
 mockState.bags[0][3] = { itemID = 19019, link = "|cff0070dd[Thunderfury]|r" }
 mockState.equipped[17] = nil
 mockState.bags[0][4] = { itemID = 19349, link = "|cff0070dd[Elementium Bulwark]|r" }
@@ -577,6 +678,7 @@ ResetMocks()
 mockState.fishingSkill = 150
 mockState.equipped[16] = { itemID = 19019, link = "[Thunderfury]", icon = 135358 }
 mockState.bags[0][1] = { itemID = 6367, link = "[Big Iron Fishing Pole]", icon = 132934 }
+mockState.itemInfo[6367] = { icon = 132934 }
 mockState.bags[0][2] = { itemID = 6532, link = "[Bright Baubles]", icon = 134321 }
 BootAddon()
 
@@ -768,5 +870,209 @@ _G.EquipCursorItem = origEquip
 
 AssertEq(mockState.equipped[16].itemID, 16740, "MH cutlass equipped even with frame-0 lock")
 AssertEq(mockState.equipped[17].itemID, 16740, "OH cutlass equipped from second slot instead of colliding on locked slot")
+
+-- Test 13: FishingData integrity (references, ranges, WoW Forever zones & camps)
+ResetMocks()
+BootAddon()
+local zoneCount = 0
+local sawForever = {}
+for _, z in ipairs(ns.FISHING_ZONES) do
+    zoneCount = zoneCount + 1
+    Assert(z.key and z.key ~= "", "zone must have key")
+    Assert(z.en and z.en ~= "", "zone must have EN name: " .. z.key)
+    Assert(z.es and z.es ~= "", "zone must have ES name: " .. z.key)
+    Assert(z.minSkill <= z.noGetaway, "minSkill <= noGetaway in " .. z.key)
+    for _, fKey in ipairs(z.openWater or {}) do
+        Assert(ns.FISH_CATALOG[fKey] ~= nil, "missing openWater fish " .. tostring(fKey) .. " in " .. z.key)
+    end
+    for _, fKey in ipairs(z.pools or {}) do
+        Assert(ns.FISH_CATALOG[fKey] ~= nil, "missing pool fish " .. tostring(fKey) .. " in " .. z.key)
+    end
+    sawForever[z.key] = z.forever and true or false
+end
+Assert(zoneCount >= 40, "expected full WoW Forever zone database")
+Assert(sawForever.zephras_isle == true, "Zephras Isle present as WoW Forever zone")
+Assert(sawForever.riverglades == true, "The Riverglades present as WoW Forever zone")
+Assert(sawForever.shendralas == true, "Shen'Dralas present as WoW Forever zone")
+Assert(sawForever.mount_hyjal == true, "Mount Hyjal present as WoW Forever zone")
+AssertEq(#ns.FISHING_PROGRESSION.camps, 3, "3 WoW Forever camp structures defined")
+
+-- Test 14: Skill evaluation, lure projection & no double-counting equipped pole bonus
+ResetMocks()
+mockState.fishingSkill = 120
+mockState.fishingMod = 0
+mockState.equipped[16] = { itemID = 6367, link = "[Big Iron Fishing Pole]" } -- +20
+mockState.bags[0][1] = { itemID = 6532, link = "[Bright Baubles]" } -- +75
+BootAddon()
+local snap14 = ns.GuideLogic:GetPlayerSnapshot()
+AssertEq(snap14.effectiveSkill, 140, "effective skill includes +20 equipped pole when mod=0")
+AssertEq(snap14.projectedSkill, 215, "projected skill includes +75 best lure in bags")
+-- When GetProfessionInfo already reports modifier (in-game), don't double count pole
+mockState.fishingMod = 20
+local snap14b = ns.GuideLogic:GetPlayerSnapshot()
+AssertEq(snap14b.effectiveSkill, 140, "no double counting when GetProfessionInfo modifier includes pole")
+
+local redridge = ns.GuideLogic:GetZoneByKey("redridge_mountains") -- min 55, noGetaway 150
+local evalRed = ns.GuideLogic:EvaluateZone(redridge, snap14b)
+AssertEq(evalRed.status, "LURE_READY", "140 eff + 75 lure reaches Redridge 150 threshold")
+AssertEq(evalRed.neededBonus, 10, "needs +10 more to reach 0% getaway")
+
+local feralas = ns.GuideLogic:GetZoneByKey("feralas") -- min 205, noGetaway 300
+local evalFer = ns.GuideLogic:EvaluateZone(feralas, snap14b)
+AssertEq(evalFer.status, "SOME_GETAWAYS", "215 projected >= 205 minSkill but < 300")
+
+local jaguero = ns.GuideLogic:GetZoneByKey("jaguero_isle") -- min 330, noGetaway 425
+local evalJag = ns.GuideLogic:EvaluateZone(jaguero, snap14b)
+AssertEq(evalJag.status, "TOO_LOW", "215 projected < 330 minSkill")
+
+-- Test 15: Cooking synergy & recommended zone ranking with faction filtering
+ResetMocks()
+mockState.fishingSkill = 135
+mockState.cookingSkill = 90
+mockState.faction = "Horde"
+BootAddon()
+local snap15 = ns.GuideLogic:GetPlayerSnapshot()
+local barrens = ns.GuideLogic:GetZoneByKey("the_barrens")
+local evalBarrens = ns.GuideLogic:EvaluateZone(barrens, snap15)
+Assert(evalBarrens.hasCookingSynergy == true, "The Barrens Deviate/Sagefish/Longjaw match Cooking 90")
+local recs15 = ns.GuideLogic:GetRecommendedZones(snap15)
+Assert(#recs15 > 0, "recommended zones non-empty")
+for _, r in ipairs(recs15) do
+    Assert(r.zone.faction ~= "Alliance", "Alliance-only zones excluded for Horde player: " .. r.zone.key)
+end
+
+-- Test 16: Bilingual search, client-localized item override & reverse fish lookup
+ResetMocks()
+mockState.cookingSkill = 260
+mockState.itemInfo[13759] = { name = "Pargo nocturno crudo (Cliente)", icon = 134400 }
+BootAddon()
+local fishHits = ns.GuideLogic:QueryFish({ search = "Pargo nocturno" })
+Assert(#fishHits >= 1 and fishHits[1].key == "nightfin_snapper", "fish search matches Spanish/client localized name")
+Assert(fishHits[1].usefulForCooking == true, "Nightfin Snapper flagged useful for Cooking 260")
+local alchemyHits = ns.GuideLogic:QueryFish({ category = "alchemy" })
+Assert(#alchemyHits >= 3, "alchemy category returns Oily Blackmouth, Firefin, Stonescale Eel, Stranglekelp")
+local zoneFishSearch = ns.GuideLogic:QueryZones({ search = "Deviate Fish" })
+Assert(#zoneFishSearch >= 2, "zone search matches by fish name (The Barrens & Wailing Caverns)")
+
+-- Test 17: Zone detection (uiMapID, subzone override, and WoW Forever custom zone name fallback)
+ResetMocks()
+BootAddon()
+local zElwynn = ns.GuideLogic:FindCurrentZone(1429, "Elwynn Forest", "")
+AssertEq(zElwynn and zElwynn.key, "elwynn_forest", "detects Elwynn by uiMapID 1429")
+local zSW = ns.GuideLogic:FindCurrentZone(84, "Stormwind", "")
+AssertEq(zSW and zSW.key, "stormwind_city", "detects Stormwind by altMapID 84")
+local zJag = ns.GuideLogic:FindCurrentZone(1434, "Stranglethorn Vale", "Jaguero Isle")
+AssertEq(zJag and zJag.key, "jaguero_isle", "subzone override detects Jaguero Isle over STV")
+local zZephras = ns.GuideLogic:FindCurrentZone(nil, "Zephras Isle", "Shen'dar Village")
+AssertEq(zZephras and zZephras.key, "zephras_isle", "detects custom WoW Forever zone Zephras Isle by name")
+local zRiver = ns.GuideLogic:FindCurrentZone(nil, "The Riverglades", "Powderfuse Port")
+AssertEq(zRiver and zRiver.key, "riverglades", "detects custom WoW Forever zone Riverglades by name")
+
+-- Test 18: Waypoint dispatch (TomTom -> Blizzard C_Map -> Chat fallback)
+ResetMocks()
+BootAddon()
+_G.TomTom = {
+    AddWaypoint = function(_, m, x, y, opts)
+        table.insert(mockState.tomtomWaypoints, { map = m, x = x, y = y, title = opts and opts.title })
+    end,
+}
+AssertEq(ns.GuideLogic:SetWaypoint(1434, 27.6, 77.0, "Old Man Heming", "Booty Bay"), "tomtom", "prefers TomTom when available")
+AssertEq(#mockState.tomtomWaypoints, 1, "TomTom waypoint added")
+_G.TomTom = nil
+AssertEq(ns.GuideLogic:SetWaypoint(1445, 58.6, 60.0, "Nat Pagle", "Dustwallow Marsh"), "blizzard", "falls back to Blizzard C_Map waypoint")
+AssertEq(mockState.userWaypoint.uiMapID, 1445, "Blizzard waypoint mapID")
+AssertEq(mockState.superTracked, true, "Blizzard waypoint super-tracked")
+mockState.prints = {}
+AssertEq(ns.GuideLogic:SetWaypoint(nil, 45.0, 48.4, "Fenn Fairweather", "Zephras Isle"), "chat", "falls back to chat coords for custom map without uiMapID")
+Assert(#mockState.prints >= 1, "chat fallback prints coordinates")
+
+-- Test 19: UI integration (Ctrl/Middle-Click Guide toggle, tooltip zone summary, World Map panel, slash commands, locale refresh)
+ResetMocks()
+mockState.fishingSkill = 135
+mockState.cookingSkill = 55
+mockState.mapID = 1429
+mockState.zoneName = "Elwynn Forest"
+mockState.bags[0][1] = { itemID = 6532, link = "[Bright Baubles]" }
+BootAddon()
+
+local btn = mockState.frames["FishyActionButton"]
+AssertEq(btn:GetAttribute("ctrl-type1"), "none", "ctrl-type1 set to none so Ctrl+Left-Click never casts")
+AssertEq(ns.GuideUI.frame:IsShown(), false, "Guide starts hidden")
+mockState.ctrlDown = true
+btn:GetScript("PreClick")(btn, "LeftButton")
+btn:GetScript("PostClick")(btn, "LeftButton")
+AssertEq(ns.GuideUI.frame:IsShown(), true, "Ctrl+Left-Click opens Guide")
+mockState.ctrlDown = false
+btn:GetScript("PostClick")(btn, "MiddleButton")
+AssertEq(ns.GuideUI.frame:IsShown(), false, "Middle-Click toggles Guide closed")
+
+-- Tooltip includes compact zone summary and keeps strict 'Fishy' title
+local tt19 = {}
+_G.GameTooltip = {
+    _owner = nil,
+    _shown = false,
+    SetOwner = function(self, owner)
+        tt19 = {}
+        self._owner = owner
+    end,
+    IsOwned = function(self, owner)
+        return self._owner == owner
+    end,
+    AddLine = function(_, text) table.insert(tt19, text) end,
+    AddDoubleLine = function(_, left, right)
+        tt19[left] = tostring(right)
+        table.insert(tt19, tostring(left) .. " | " .. tostring(right))
+    end,
+    Show = function(self) self._shown = true end,
+    Hide = function(self)
+        self._shown = false
+        self._owner = nil
+    end,
+}
+ns.UI:ShowButtonTooltip(btn)
+AssertEq(tt19[1], "Fishy", "tooltip title remains strictly 'Fishy'")
+AssertEq(tt19["Zone:"], "Elwynn Forest", "tooltip shows current zone")
+Assert(tt19["Key catches:"] ~= nil, "tooltip shows top fish summary")
+
+-- World Map badge updates on map change, stays compact, shows details on hover, opens Guide on click, and respects /fishy map toggle
+mockState.worldMapShown = true
+mockState.worldMapID = 1444
+_G.WorldMapFrame:OnMapChanged()
+local mapBadge = ns.GuideUI.worldMapPanel
+AssertEq(mapBadge:IsShown(), true, "World Map badge visible on fishable zone")
+AssertEq(ns.GuideUI.mapZoneKey, "feralas", "World Map badge tracks viewed map 1444 (Feralas)")
+AssertEq(mapBadge:GetHeight(), 22, "World Map badge stays compact (22px height)")
+Assert(mapBadge:GetWidth() <= 140, "World Map badge stays compact (<=140px width)")
+Assert(string.find(ns.GuideUI.mapBadgeText:GetText(), "205-300", 1, true) ~= nil, "World Map badge shows compact skill range")
+
+mapBadge:GetScript("OnEnter")(mapBadge)
+AssertEq(_G.GameTooltip._shown, true, "Hovering World Map badge shows GameTooltip")
+AssertEq(_G.GameTooltip:IsOwned(mapBadge), true, "World Map badge owns GameTooltip on hover")
+AssertEq(tt19["Feralas"], "Fishy", "World Map badge tooltip shows viewed zone header")
+local joinedMapTT = table.concat(tt19, "\n")
+Assert(string.find(joinedMapTT, "Min 205 | 0% getaways: 300", 1, true) ~= nil, "World Map tooltip shows skill requirement")
+Assert(string.find(joinedMapTT, "Key catches:", 1, true) ~= nil, "World Map tooltip lists zone catches")
+Assert(string.find(joinedMapTT, "Click: Open in Fishing Guide", 1, true) ~= nil, "World Map tooltip shows click hint")
+
+mapBadge:GetScript("OnClick")(mapBadge, "LeftButton")
+AssertEq(ns.GuideUI.frame:IsShown(), true, "Clicking World Map badge opens Guide")
+AssertEq(ns.GuideUI.activeTab, "zones", "Clicking World Map badge switches Guide to Zones tab")
+AssertEq(ns.GuideUI.selectedKey, "feralas", "Clicking World Map badge selects viewed zone in Guide")
+
+mapBadge:GetScript("OnLeave")(mapBadge)
+AssertEq(_G.GameTooltip._shown, false, "Leaving World Map badge hides GameTooltip")
+
+ns.UI:HandleSlashCommand("map")
+AssertEq(mapBadge:IsShown(), false, "/fishy map hides World Map badge")
+
+-- Slash commands: /fishy guide <query>, /fishy zoneinfo, and live Spanish refresh
+ns.UI:HandleSlashCommand("guide Hyjal")
+AssertEq(ns.GuideUI.frame:IsShown(), true, "/fishy guide Hyjal opens Guide")
+AssertEq(ns.GuideUI.selectedKey, "mount_hyjal", "search 'Hyjal' selects Mount Hyjal")
+mockState.prints = {}
+ns.UI:HandleSlashCommand("zoneinfo")
+Assert(#mockState.prints >= 1 and string.find(mockState.prints[1], "1429", 1, true) ~= nil, "/fishy zoneinfo prints uiMapID")
+ns.SetLocale("es")
+AssertEq(ns.GuideUI.titleText:GetText(), "Fishy - Guía de Pesca WoW Forever", "GuideUI refreshes title on live Spanish switch")
 
 print("ALL FISHY TESTS PASSED")
